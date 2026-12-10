@@ -1,0 +1,783 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Dino Game</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f1f1;
+    font-family: Arial, sans-serif;
+    color: #222;
+}
+
+.game-wrapper {
+    width: min(1000px, 95vw);
+    text-align: center;
+}
+
+.game-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 15px;
+}
+
+.game-header h1 {
+    margin-right: auto;
+    font-size: 22px;
+    letter-spacing: 3px;
+}
+
+.score-board,
+.high-score {
+    font-family: monospace;
+    font-size: 18px;
+    white-space: nowrap;
+}
+
+.game {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    overflow: hidden;
+    border: 2px solid #222;
+    background: #fafafa;
+}
+
+.sky {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, #fff, #f8f8f8);
+}
+
+.cloud {
+    position: absolute;
+    width: 70px;
+    height: 20px;
+    border-radius: 20px;
+    background: #ddd;
+    opacity: .6;
+}
+
+.cloud::before,
+.cloud::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: #ddd;
+}
+
+.cloud::before {
+    width: 35px;
+    height: 35px;
+    left: 15px;
+    bottom: 0;
+}
+
+.cloud::after {
+    width: 28px;
+    height: 28px;
+    right: 10px;
+    bottom: 0;
+}
+
+.cloud-1 {
+    top: 50px;
+    left: 15%;
+}
+
+.cloud-2 {
+    top: 90px;
+    left: 55%;
+    transform: scale(.7);
+}
+
+.cloud-3 {
+    top: 35px;
+    left: 80%;
+    transform: scale(.5);
+}
+
+#gameWorld {
+    position: absolute;
+    inset: 0;
+}
+
+.ground {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 45px;
+}
+
+.ground-line {
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 100%;
+    height: 2px;
+    background: #222;
+}
+
+.ground-line::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 0;
+    width: 100%;
+    height: 20px;
+    background: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent 25px,
+        #222 26px,
+        #222 40px,
+        transparent 41px
+    );
+    opacity: .25;
+}
+
+/* Dino */
+
+#player {
+    position: absolute;
+    left: 70px;
+    bottom: 45px;
+    width: 45px;
+    height: 60px;
+    z-index: 10;
+}
+
+.dino-head {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34px;
+    height: 30px;
+    background: #222;
+    border-radius: 8px 8px 3px 3px;
+}
+
+.dino-head::before {
+    content: "";
+    position: absolute;
+    right: 7px;
+    top: 7px;
+    width: 5px;
+    height: 5px;
+    background: white;
+    border-radius: 50%;
+}
+
+.dino-body {
+    position: absolute;
+    left: 8px;
+    top: 22px;
+    width: 30px;
+    height: 30px;
+    background: #222;
+    border-radius: 5px;
+}
+
+.dino-body::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    bottom: 5px;
+    width: 18px;
+    height: 8px;
+    background: #222;
+    transform: rotate(-25deg);
+}
+
+.dino-leg {
+    position: absolute;
+    bottom: 0;
+    width: 8px;
+    height: 18px;
+    background: #222;
+}
+
+.leg-1 {
+    left: 10px;
+}
+
+.leg-2 {
+    right: 7px;
+}
+
+.dino-arm {
+    position: absolute;
+    top: 30px;
+    left: 0;
+    width: 18px;
+    height: 7px;
+    background: #222;
+    transform: rotate(20deg);
+}
+
+/* Obstacles */
+
+.obstacle {
+    position: absolute;
+    bottom: 45px;
+    width: 25px;
+    height: 45px;
+    background: #222;
+    border-radius: 4px 4px 0 0;
+}
+
+.obstacle::before,
+.obstacle::after {
+    content: "";
+    position: absolute;
+    background: #222;
+    width: 12px;
+    height: 20px;
+    border-radius: 4px;
+}
+
+.obstacle::before {
+    left: -8px;
+    bottom: 12px;
+}
+
+.obstacle::after {
+    right: -8px;
+    bottom: 22px;
+}
+
+/* Bird */
+
+.bird {
+    position: absolute;
+    bottom: 110px;
+    width: 45px;
+    height: 20px;
+    background: #222;
+    border-radius: 50%;
+}
+
+.bird::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 10px;
+    width: 35px;
+    height: 8px;
+    background: #222;
+    transform: rotate(-20deg);
+}
+
+.bird::after {
+    content: "";
+    position: absolute;
+    right: -8px;
+    top: 5px;
+    border-left: 12px solid #222;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+}
+
+/* Screens */
+
+.game-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .88);
+}
+
+.game-screen h2 {
+    margin-bottom: 15px;
+    font-size: 32px;
+    letter-spacing: 4px;
+}
+
+.game-screen p {
+    margin-bottom: 20px;
+}
+
+button {
+    border: 2px solid #222;
+    background: #222;
+    color: white;
+    padding: 12px 25px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+button:hover {
+    background: white;
+    color: #222;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.controls button {
+    min-width: 120px;
+}
+
+.instructions {
+    margin-top: 15px;
+    font-size: 13px;
+    color: #777;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .game-header {
+        gap: 8px;
+    }
+
+    .game-header h1 {
+        font-size: 15px;
+    }
+
+    .score-board,
+    .high-score {
+        font-size: 12px;
+    }
+
+    .game {
+        height: 260px;
+    }
+
+    #player {
+        left: 40px;
+    }
+
+    .instructions {
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="game-wrapper">
+
+    <header class="game-header">
+        <h1>OFFLINE DINO</h1>
+
+        <div class="score-board">
+            SCORE:
+            <strong id="score">00000</strong>
+        </div>
+
+        <div class="high-score">
+            HI:
+            <strong id="highScore">00000</strong>
+        </div>
+    </header>
+
+    <section class="game">
+
+        <div class="sky">
+            <div class="cloud cloud-1"></div>
+            <div class="cloud cloud-2"></div>
+            <div class="cloud cloud-3"></div>
+        </div>
+
+        <div id="gameWorld">
+
+            <div id="player">
+                <div class="dino-head"></div>
+                <div class="dino-body"></div>
+                <div class="dino-leg leg-1"></div>
+                <div class="dino-leg leg-2"></div>
+                <div class="dino-arm"></div>
+            </div>
+
+            <div class="ground">
+                <div class="ground-line"></div>
+            </div>
+
+        </div>
+
+        <div id="startScreen" class="game-screen">
+            <h2>OFFLINE DINO</h2>
+            <p>Press SPACE or ↑ to jump</p>
+            <button id="startButton">START GAME</button>
+        </div>
+
+        <div id="gameOverScreen" class="game-screen hidden">
+            <h2>GAME OVER</h2>
+            <p>
+                SCORE:
+                <strong id="finalScore">00000</strong>
+            </p>
+            <button id="restartButton">PLAY AGAIN</button>
+        </div>
+
+    </section>
+
+    <div class="controls">
+        <button id="jumpButton">JUMP</button>
+        <button id="duckButton">DUCK</button>
+    </div>
+
+    <p class="instructions">
+        SPACE / ↑ = Jump &nbsp; | &nbsp; ↓ = Duck
+    </p>
+
+</main>
+
+<script>
+/* =========================================
+   OFFLINE DINO GAME
+========================================= */
+
+const gameWorld = document.getElementById("gameWorld");
+const player = document.getElementById("player");
+
+const scoreElement = document.getElementById("score");
+const highScoreElement = document.getElementById("highScore");
+
+const startScreen = document.getElementById("startScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
+
+const startButton = document.getElementById("startButton");
+const restartButton = document.getElementById("restartButton");
+
+const jumpButton = document.getElementById("jumpButton");
+const duckButton = document.getElementById("duckButton");
+
+const finalScore = document.getElementById("finalScore");
+
+
+/* Game Variables */
+
+let gameRunning = false;
+let isJumping = false;
+let isDucking = false;
+
+let playerY = 0;
+let velocityY = 0;
+
+const gravity = 0.8;
+let gameSpeed = 6;
+
+let score = 0;
+let obstacleTimer = 0;
+
+let animationId;
+
+
+/* High Score */
+
+let highScore = Number(
+    localStorage.getItem("offlineDinoHighScore")
+) || 0;
+
+highScoreElement.textContent =
+    String(highScore).padStart(5, "0");
+
+
+/* Start Game */
+
+function startGame() {
+
+    if (gameRunning) return;
+
+    gameRunning = true;
+
+    score = 0;
+    gameSpeed = 6;
+    obstacleTimer = 0;
+
+    playerY = 0;
+    velocityY = 0;
+
+    isJumping = false;
+    isDucking = false;
+
+    player.style.bottom = "45px";
+    player.style.transform = "scaleY(1)";
+
+    scoreElement.textContent = "00000";
+
+    startScreen.classList.add("hidden");
+    gameOverScreen.classList.add("hidden");
+
+    document.querySelectorAll(
+        ".obstacle, .bird"
+    ).forEach(element => element.remove());
+
+    gameLoop();
+}
+
+
+/* Game Loop */
+
+function gameLoop() {
+
+    if (!gameRunning) return;
+
+    updatePlayer();
+    createObstacles();
+    moveObstacles();
+    updateScore();
+    checkCollisions();
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+
+/* Player Physics */
+
+function updatePlayer() {
+
+    if (!isJumping) return;
+
+    velocityY -= gravity;
+    playerY += velocityY;
+
+    if (playerY <= 0) {
+        playerY = 0;
+        velocityY = 0;
+        isJumping = false;
+    }
+
+    player.style.bottom = `${45 + playerY}px`;
+}
+
+
+/* Jump */
+
+function jump() {
+
+    if (!gameRunning || isJumping) return;
+
+    isJumping = true;
+    velocityY = 14;
+}
+
+
+/* Duck */
+
+function startDuck() {
+
+    if (!gameRunning || isJumping) return;
+
+    isDucking = true;
+
+    player.style.transform = "scaleY(.65)";
+    player.style.transformOrigin = "bottom";
+}
+
+function stopDuck() {
+
+    isDucking = false;
+    player.style.transform = "scaleY(1)";
+}
+
+
+/* Create Obstacles */
+
+function createObstacles() {
+
+    obstacleTimer--;
+
+    if (obstacleTimer > 0) return;
+
+    const obstacle = document.createElement("div");
+
+    const isBird = Math.random() < 0.2 && score > 100;
+
+    if (isBird) {
+        obstacle.classList.add("bird");
+        obstacle.style.right = "-60px";
+    } else {
+        obstacle.classList.add("obstacle");
+        obstacle.style.right = "-40px";
+    }
+
+    gameWorld.appendChild(obstacle);
+
+    obstacleTimer =
+        Math.floor(Math.random() * 70) + 60;
+}
+
+
+/* Move Obstacles */
+
+function moveObstacles() {
+
+    const obstacles = document.querySelectorAll(
+        ".obstacle, .bird"
+    );
+
+    obstacles.forEach(obstacle => {
+
+        let currentRight =
+            parseFloat(obstacle.style.right) || -50;
+
+        currentRight += gameSpeed;
+
+        obstacle.style.right = `${currentRight}px`;
+
+        if (
+            currentRight >
+            gameWorld.offsetWidth + 100
+        ) {
+            obstacle.remove();
+        }
+    });
+}
+
+
+/* Score */
+
+function updateScore() {
+
+    score += 0.1;
+
+    const currentScore = Math.floor(score);
+
+    scoreElement.textContent =
+        String(currentScore).padStart(5, "0");
+
+    gameSpeed = 6 + currentScore / 300;
+}
+
+
+/* Collision Detection */
+
+function checkCollisions() {
+
+    const playerRect =
+        player.getBoundingClientRect();
+
+    const obstacles = document.querySelectorAll(
+        ".obstacle, .bird"
+    );
+
+    obstacles.forEach(obstacle => {
+
+        const obstacleRect =
+            obstacle.getBoundingClientRect();
+
+        const collision =
+            playerRect.left < obstacleRect.right &&
+            playerRect.right > obstacleRect.left &&
+            playerRect.top < obstacleRect.bottom &&
+            playerRect.bottom > obstacleRect.top;
+
+        if (collision) {
+            endGame();
+        }
+    });
+}
+
+
+/* Game Over */
+
+function endGame() {
+
+    gameRunning = false;
+
+    cancelAnimationFrame(animationId);
+
+    const currentScore = Math.floor(score);
+
+    finalScore.textContent =
+        String(currentScore).padStart(5, "0");
+
+    if (currentScore > highScore) {
+
+        highScore = currentScore;
+
+        localStorage.setItem(
+            "offlineDinoHighScore",
+            highScore
+        );
+    }
+
+    highScoreElement.textContent =
+        String(highScore).padStart(5, "0");
+
+    gameOverScreen.classList.remove("hidden");
+}
+
+
+/* Button Events */
+
+startButton.addEventListener("click", startGame);
+restartButton.addEventListener("click", startGame);
+
+jumpButton.addEventListener("pointerdown", jump);
+
+duckButton.addEventListener("pointerdown", startDuck);
+
+duckButton.addEventListener("pointerup", stopDuck);
+duckButton.addEventListener("pointerleave", stopDuck);
+duckButton.addEventListener("pointercancel", stopDuck);
+
+
+/* Keyboard Events */
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.code === "Space" ||
+        event.code === "ArrowUp"
+    ) {
+        event.preventDefault();
+        jump();
+    }
+
+    if (event.code === "ArrowDown") {
+        event.preventDefault();
+        startDuck();
+    }
+
+    if (
+        event.code === "Enter" &&
+        !gameRunning
+    ) {
+        startGame();
+    }
+});
+
+document.addEventListener("keyup", event => {
+
+    if (event.code === "ArrowDown") {
+        stopDuck();
+    }
+});
+</script>
+
+</body>
+</html>
